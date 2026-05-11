@@ -12,6 +12,10 @@ export default function Checkout() {
     phone: "",
     address: "",
     payment: "cash",
+    cardNumber: "",
+    cardName: "",
+    cardExpiry: "",
+    cardCVV: "",
   });
 
   const [ordered, setOrdered] = useState(false);
@@ -19,7 +23,23 @@ export default function Checkout() {
   const [error, setError] = useState("");
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    let { name, value } = e.target;
+
+    if (name === "cardNumber") {
+      value = value.replace(/\D/g, "").slice(0, 16);
+      value = value.replace(/(.{4})/g, "$1 ").trim();
+    }
+
+    if (name === "cardExpiry") {
+      value = value.replace(/\D/g, "").slice(0, 4);
+      if (value.length >= 3) value = value.slice(0, 2) + "/" + value.slice(2);
+    }
+
+    if (name === "cardCVV") {
+      value = value.replace(/\D/g, "").slice(0, 3);
+    }
+
+    setForm({ ...form, [name]: value });
   };
 
   const handleSubmit = async (e) => {
@@ -33,6 +53,26 @@ export default function Checkout() {
     if (!form.name || !form.phone || !form.address) {
       alert("Please fill all fields");
       return;
+    }
+
+    if (form.payment === "card") {
+      if (
+        !form.cardNumber ||
+        !form.cardName ||
+        !form.cardExpiry ||
+        !form.cardCVV
+      ) {
+        alert("Please fill all card details 💳");
+        return;
+      }
+      if (form.cardNumber.replace(/\s/g, "").length < 16) {
+        alert("Invalid card number");
+        return;
+      }
+      if (form.cardCVV.length < 3) {
+        alert("Invalid CVV");
+        return;
+      }
     }
 
     try {
@@ -66,7 +106,6 @@ export default function Checkout() {
     <div className="container py-5">
       <h2 className="text-center mb-4">Checkout</h2>
 
-      {/* ORDER SUMMARY */}
       {cart.map((item) => (
         <div
           key={item.id}
@@ -77,17 +116,14 @@ export default function Checkout() {
               {item.price} EGP × {item.quantity}
             </small>
           </div>
-
           <strong>{item.price * item.quantity} EGP</strong>
         </div>
       ))}
 
       <h4 className="text-end mt-3">Total: {total} EGP</h4>
 
-      {/* ERROR */}
       {error && <div className="alert alert-danger mt-3">{error}</div>}
 
-      {/* FORM */}
       <form
         onSubmit={handleSubmit}
         className="mt-4 p-4 border rounded bg-light">
@@ -117,7 +153,6 @@ export default function Checkout() {
           onChange={handleChange}
         />
 
-        {/* PAYMENT */}
         <select
           name="payment"
           className="form-control mb-3"
@@ -126,10 +161,66 @@ export default function Checkout() {
           <option value="card">Credit Card</option>
         </select>
 
+        {form.payment === "card" && (
+          <div
+            className="border rounded p-3 mb-3 bg-white"
+            style={{ animation: "fadeIn 0.3s ease" }}>
+            <h6 className="mb-3">💳 Card Details</h6>
+
+            <input
+              type="text"
+              name="cardNumber"
+              placeholder="Card Number (1234 5678 9012 3456)"
+              className="form-control mb-2"
+              value={form.cardNumber}
+              onChange={handleChange}
+              maxLength={19}
+            />
+
+            <input
+              type="text"
+              name="cardName"
+              placeholder="Name on Card"
+              className="form-control mb-2"
+              value={form.cardName}
+              onChange={handleChange}
+            />
+
+            <div className="d-flex gap-2">
+              <input
+                type="text"
+                name="cardExpiry"
+                placeholder="MM/YY"
+                className="form-control"
+                value={form.cardExpiry}
+                onChange={handleChange}
+                maxLength={5}
+              />
+
+              <input
+                type="text"
+                name="cardCVV"
+                placeholder="CVV"
+                className="form-control"
+                value={form.cardCVV}
+                onChange={handleChange}
+                maxLength={3}
+              />
+            </div>
+          </div>
+        )}
+
         <button className="btn btn-success w-100" disabled={loading}>
           {loading ? "Placing Order..." : "Place Order"}
         </button>
       </form>
+
+      <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(-8px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
     </div>
   );
 }
